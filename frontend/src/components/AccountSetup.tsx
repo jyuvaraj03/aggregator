@@ -10,8 +10,14 @@ import { ThemePicker } from "./ThemePicker";
 
 export function AccountSetup({
   onNotice,
+  sheet,
 }: {
   onNotice: (text: string) => void;
+  sheet?: {
+    name: string;
+    account?: Account;
+    onCreate?: (account: Account) => void;
+  };
 }) {
   const client = useQueryClient();
   const query = useQuery({
@@ -19,9 +25,13 @@ export function AccountSetup({
     queryFn: ({ signal }) => listAccounts(signal),
   });
   const accounts = query.data ?? [];
-  const [editing, setEditing] = useState<number | null>(null);
-  const [name, setName] = useState("");
-  const [chosenColor, setChosenColor] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(
+    sheet?.account?.id ?? null,
+  );
+  const [name, setName] = useState(sheet?.account?.name ?? sheet?.name ?? "");
+  const [chosenColor, setChosenColor] = useState<number | null>(
+    sheet?.account?.color ?? null,
+  );
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const preview = useRef<HTMLDivElement>(null);
@@ -60,7 +70,7 @@ export function AccountSetup({
       color: number;
     }) => saveAccount(id, name, color),
     onSuccess: (account, variables) => {
-      if (variables.id === null && preview.current)
+      if (!sheet && variables.id === null && preview.current)
         stack.current?.prepareAddition(
           account.id,
           preview.current.getBoundingClientRect(),
@@ -71,7 +81,9 @@ export function AccountSetup({
           account,
         ].sort((a, b) => a.id - b.id),
       );
-      reset();
+      if (!sheet) reset();
+      else if (sheet.onCreate && variables.id === null) sheet.onCreate(account);
+      else select(account);
       onNotice(`${variables.id === null ? "Added" : "Saved"} ${account.name}`);
       void client.invalidateQueries({ queryKey: ["accounts"] });
     },
@@ -104,6 +116,7 @@ export function AccountSetup({
     const handleKey = (event: KeyboardEvent) => {
       if (busy) return;
       if (
+        !sheet &&
         event.key === "Escape" &&
         !(event.target as HTMLElement).closest(".swatches")
       ) {
@@ -150,21 +163,31 @@ export function AccountSetup({
   }
   return (
     <>
-      <AccountStack
-        ref={stack}
-        accounts={accounts}
-        selectedId={editing}
-        busy={busy}
-        onSelect={select}
-        onAdd={reset}
-        previewRef={preview}
-      />
+      {!sheet?.onCreate && (
+        <AccountStack
+          ref={stack}
+          accounts={accounts}
+          selectedId={editing}
+          busy={busy}
+          onSelect={select}
+          onAdd={reset}
+          previewRef={preview}
+        />
+      )}
       <section className="setup" aria-labelledby="setup-title">
-        <h1 id="setup-title">Add your accounts</h1>
-        <p className="helper">
-          Add each bank account, debit card and credit card on its own, so you
-          can tell their transactions apart.
-        </p>
+        {sheet ? (
+          <h2 className="review-account-sheet-title" id="setup-title">
+            {selected ? "Edit account" : "New account"}
+          </h2>
+        ) : (
+          <>
+            <h1 id="setup-title">Add your accounts</h1>
+            <p className="helper">
+              Add each bank account, debit card and credit card on its own, so
+              you can tell their transactions apart.
+            </p>
+          </>
+        )}
         {query.isPending ? (
           <p className="account-loading" role="status">
             Loading your accounts…
@@ -243,7 +266,9 @@ export function AccountSetup({
                   ? "Saving…"
                   : editing !== null
                     ? "Save changes"
-                    : "Add account"}
+                    : sheet
+                      ? "Create account"
+                      : "Add account"}
               </span>
               <KeyHint>↵</KeyHint>
             </button>
@@ -261,11 +286,13 @@ export function AccountSetup({
                 </span>
               </button>
             )}
-            <p className="editor-note">
-              {selected
-                ? `Editing ${selected.name}`
-                : "You can add more accounts later, too."}
-            </p>
+            {!sheet && (
+              <p className="editor-note">
+                {selected
+                  ? `Editing ${selected.name}`
+                  : "You can add more accounts later, too."}
+              </p>
+            )}
           </form>
         )}
       </section>
