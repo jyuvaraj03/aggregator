@@ -30,6 +30,7 @@ async function mockApi(page: Page, initial: Account[] = []) {
         status: "succeeded",
         result: { templates_created: 0, template_classification_jobs: [] },
       };
+    else if (path === "/templates") data = { items: [], total_pages: 0 };
     else if (path === "/accounts" && method === "GET")
       data = { items: [...accounts].reverse(), total_pages: 1 };
     else if (path === "/accounts" && method === "POST") {
@@ -153,7 +154,7 @@ test("supports keyboard colour selection, counters, Escape and dark mode persist
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-test("submits sync once, resumes after reload and reaches the empty handoff", async ({
+test("submits sync once, resumes after reload and reaches the empty review queue", async ({
   page,
 }) => {
   const { calls } = await mockApi(page);
@@ -168,10 +169,7 @@ test("submits sync once, resumes after reload and reaches the empty handoff", as
   expect(calls.filter((call) => call.path === "/email-sync")).toHaveLength(1);
   await page.keyboard.press("Control+Enter");
   await expect(
-    page.getByRole("heading", { name: "Template review is coming next" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("No new email templates were found in this sync."),
+    page.getByRole("heading", { name: "No templates to review" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Back to accounts" }).click();
   await expect(page.getByLabel("Account name", { exact: true })).toBeVisible();

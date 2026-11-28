@@ -209,7 +209,7 @@ uv run pyright
 
 ### Frontend
 
-The first two template-review screens (sync and account setup) live in `frontend/`.
+The sync, account setup, and template review screens live in `frontend/`.
 Use Node.js 22.14 or newer and npm. From the repository root:
 
 ```bash
@@ -234,12 +234,14 @@ providers must be available for the complete processing chain to finish.
 Opening the app starts sync once per tab session. Refresh resumes the same job;
 failed processing offers an explicit restart with the original date. The UI tracks
 sync, template assignment, classification, and parser generation before showing
-“See templates”. That button currently opens a review placeholder.
+“See templates”. That button opens the pending review queue, including templates
+from earlier syncs. Reviewers can browse matching emails, classify templates,
+generate and edit field parsers, and confirm an account when approving a template.
 
 Accounts and their card colours persist in SQLite. Migration 0012 adds the colour
 column (existing accounts default to Ocean). Account PATCH accepts name and/or
 colour. Accounts with saved transactions cannot be removed: DELETE returns 409.
-Transaction reassignment and the review screens are deferred.
+Moving transactions before removing an account is deferred.
 
 ```bash
 cd frontend

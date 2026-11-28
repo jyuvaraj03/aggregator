@@ -4,6 +4,7 @@ import { useSync } from "./sync";
 import { reduced } from "./ui";
 import { AccountSetup } from "./components/AccountSetup";
 import { SyncStatus } from "./components/SyncStatus";
+import { TemplateReview } from "./components/TemplateReview";
 import { ThemeToggle } from "./components/ThemeToggle";
 
 export default function App() {
@@ -39,7 +40,8 @@ export default function App() {
         event.key === "Enter" &&
         ready &&
         !accountBusy &&
-        phase === "setup"
+        phase === "setup" &&
+        !handoff
       ) {
         event.preventDefault();
         setHandoff(true);
@@ -47,31 +49,12 @@ export default function App() {
     };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
-  }, [ready, phase, accountBusy]);
+  }, [ready, phase, accountBusy, handoff]);
   return (
-    <main className={`app phase-${phase}`}>
+    <main className={`app phase-${phase}${handoff ? " app-review" : ""}`}>
       <ThemeToggle />
       {handoff ? (
-        <section className="handoff" aria-labelledby="handoff-title">
-          <h1
-            id="handoff-title"
-            tabIndex={-1}
-            ref={(element) => element?.focus()}
-          >
-            Template review is coming next
-          </h1>
-          <p className="helper">
-            {sync.pipeline.data?.templateCount === 0
-              ? "No new email templates were found in this sync."
-              : "Your emails are processed and your accounts are saved."}
-          </p>
-          <button
-            className="button secondary"
-            onClick={() => setHandoff(false)}
-          >
-            Back to accounts
-          </button>
-        </section>
+        <TemplateReview onBack={() => setHandoff(false)} onNotice={setNotice} />
       ) : (
         <>
           {phase === "setup" && <AccountSetup onNotice={setNotice} />}
